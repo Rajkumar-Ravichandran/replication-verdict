@@ -1,0 +1,68 @@
+"""Replicate Table 2 cell."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+import statsmodels.api as sm
+
+from replicate.dgp import TRUE_BETA, generate
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "data" / "throughput.csv"
+CLAIM = ROOT / "paper" / "claim.json"
+VERDICT = ROOT / "VERDICT.md"
+
+TOL = 0.05
+
+
+def refresh_data() -> None:
+    DATA.parent.mkdir(parents=True, exist_ok=True)
+    generate().to_csv(DATA, index=False)
+
+
+def estimate() -> float:
+    df = pd.read_csv(DATA)
+    x = sm.add_constant(df[["meeting", "experience"]])
+    return float(sm.OLS(df["log_throughput"], x).fit().params["meeting"])
+
+
+def write_verdict(status: str, detail: str, coef: float) -> None:
+    claim = json.loads(CLAIM.read_text(encoding="utf-8"))
+    text = f"""# Replication verdict
+
+| Field | Value |
+|-------|-------|
+| Paper | {claim["paper_id"]} |
+| Cell | {claim["table"]} |
+| Claimed coef | {claim["meeting_coef"]} |
+| Replicated coef | {round(coef, 4)} |
+| Tolerance | ±{TOL} |
+| **Status** | **{status}** |
+
+## Notes
+
+{detail}
+"""
+    VERDICT.write_text(text, encoding="utf-8")
+
+
+def run() -> dict:
+    if not DATA.is_file():
+        refresh_data()
+    coef = estimate()
+    claim = json.loads(CLAIM.read_text(encoding="utf-8"))["meeting_coef"]
+    delta = abs(coef - claim)
+    if delta <= TOL:
+        status = "REPLICATED"
+        detail = "Estimate within tolerance of published claim."
+    elif delta <= 0.15:
+        status = "PARTIAL"
+        detail = f"Direction matches but magnitude differs by {delta:.3f}."
+    else:
+        status = "FAILED"
+        detail = f"Estimate far from claim (Δ={delta:.3f})."
+    write_verdict(status, detail, coef)
+    return {"status": status, "coef": coef, "true_dgp": TRUE_BETA, "claimed": claim}
