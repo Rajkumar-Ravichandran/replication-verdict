@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from replicate.dgp import generate
 from replicate.run import TOL, estimate, refresh_data, run
 
 
@@ -28,6 +29,12 @@ def test_estimate_stable() -> None:
     c1 = estimate()
     c2 = estimate()
     assert abs(c1 - c2) < 1e-9
+
+
+@pytest.mark.parametrize("n", [0, -1, 1.5, True])
+def test_generator_rejects_invalid_sample_size(n) -> None:
+    with pytest.raises(ValueError, match="n must be a positive integer"):
+        generate(n=n)
 
 
 def test_estimate_rejects_rank_deficient_design(tmp_path, monkeypatch) -> None:
