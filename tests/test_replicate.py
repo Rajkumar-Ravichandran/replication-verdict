@@ -117,6 +117,26 @@ def test_run_rejects_invalid_claim_before_writing_verdict(tmp_path, monkeypatch,
     assert not verdict.exists()
 
 
+def test_run_escapes_claim_metadata_in_markdown_table(tmp_path, monkeypatch):
+    data = tmp_path / "data.csv"
+    claim = tmp_path / "claim.json"
+    verdict = tmp_path / "VERDICT.md"
+    generate().to_csv(data, index=False)
+    claim.write_text(
+        '{"paper_id":"WP|spoof\\nrow","table":"Table 2|3","meeting_coef":-0.42}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("replicate.run.DATA", data)
+    monkeypatch.setattr("replicate.run.CLAIM", claim)
+    monkeypatch.setattr("replicate.run.VERDICT", verdict)
+
+    run()
+
+    text = verdict.read_text(encoding="utf-8")
+    assert "| Paper | WP\\|spoof<br>row |" in text
+    assert "| Cell | Table 2\\|3 |" in text
+
+
 @pytest.mark.parametrize("seed", [-1, 1.5, True])
 def test_generator_rejects_invalid_seed(seed) -> None:
     with pytest.raises(ValueError, match="seed must be a non-negative integer"):

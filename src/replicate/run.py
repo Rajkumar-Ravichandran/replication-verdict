@@ -45,6 +45,17 @@ def refresh_data() -> None:
     generate().to_csv(DATA, index=False)
 
 
+def _escape_table_cell(value: object) -> str:
+    return (
+        str(value)
+        .replace("\\", "\\\\")
+        .replace("|", "\\|")
+        .replace("\r\n", "<br>")
+        .replace("\r", "<br>")
+        .replace("\n", "<br>")
+    )
+
+
 def estimate() -> float:
     df = pd.read_csv(DATA)
     required = {"meeting", "experience", "log_throughput"}
@@ -74,8 +85,8 @@ def write_verdict(status: str, detail: str, coef: float) -> None:
 
 | Field | Value |
 |-------|-------|
-| Paper | {claim["paper_id"]} |
-| Cell | {claim["table"]} |
+| Paper | {_escape_table_cell(claim["paper_id"])} |
+| Cell | {_escape_table_cell(claim["table"])} |
 | Claimed coef | {claim["meeting_coef"]} |
 | Replicated coef | {round(coef, 4)} |
 | Tolerance | ±{TOL} |
