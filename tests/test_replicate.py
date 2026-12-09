@@ -115,3 +115,9 @@ def test_run_rejects_invalid_claim_before_writing_verdict(tmp_path, monkeypatch,
     with pytest.raises((TypeError, ValueError), match="replication claim"):
         run()
     assert not verdict.exists()
+
+
+@pytest.mark.parametrize("seed", [-1, 1.5, True])
+def test_generator_rejects_invalid_seed(seed) -> None:
+    with pytest.raises(ValueError, match="seed must be a non-negative integer"):
+        generate(seed=seed)

@@ -11,6 +11,8 @@ TRUE_BETA = -0.42
 def generate(n: int = 2000, seed: int = 0) -> pd.DataFrame:
     if isinstance(n, bool) or not isinstance(n, int) or n <= 0:
         raise ValueError("n must be a positive integer")
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise ValueError("seed must be a non-negative integer")
     rng = np.random.default_rng(seed)
     meeting = rng.binomial(1, 0.4, size=n)
     experience = rng.normal(5, 2, size=n)
