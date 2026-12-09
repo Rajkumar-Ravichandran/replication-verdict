@@ -123,7 +123,7 @@ def test_run_escapes_claim_metadata_in_markdown_table(tmp_path, monkeypatch):
     verdict = tmp_path / "VERDICT.md"
     generate().to_csv(data, index=False)
     claim.write_text(
-        '{"paper_id":"WP|spoof\\nrow","table":"Table 2|3","meeting_coef":-0.42}',
+        '{"paper_id":"<img src=x>|spoof\\nrow","table":"Table 2<b>|3","meeting_coef":-0.42}',
         encoding="utf-8",
     )
     monkeypatch.setattr("replicate.run.DATA", data)
@@ -133,8 +133,8 @@ def test_run_escapes_claim_metadata_in_markdown_table(tmp_path, monkeypatch):
     run()
 
     text = verdict.read_text(encoding="utf-8")
-    assert "| Paper | WP\\|spoof<br>row |" in text
-    assert "| Cell | Table 2\\|3 |" in text
+    assert "| Paper | &lt;img src=x&gt;\\|spoof<br>row |" in text
+    assert "| Cell | Table 2&lt;b&gt;\\|3 |" in text
 
 
 @pytest.mark.parametrize("seed", [-1, 1.5, True])

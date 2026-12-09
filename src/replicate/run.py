@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from html import escape
 from pathlib import Path
 
 import numpy as np
@@ -46,14 +47,8 @@ def refresh_data() -> None:
 
 
 def _escape_table_cell(value: object) -> str:
-    return (
-        str(value)
-        .replace("\\", "\\\\")
-        .replace("|", "\\|")
-        .replace("\r\n", "<br>")
-        .replace("\r", "<br>")
-        .replace("\n", "<br>")
-    )
+    text = str(value).replace("\r\n", "\n").replace("\r", "\n")
+    return escape(text).replace("\\", "\\\\").replace("|", "\\|").replace("\n", "<br>")
 
 
 def estimate() -> float:
