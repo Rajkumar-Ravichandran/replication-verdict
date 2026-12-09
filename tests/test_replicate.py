@@ -92,3 +92,26 @@ def test_estimate_rejects_invalid_values(tmp_path, monkeypatch, column, value, m
 
     with pytest.raises(ValueError, match=message):
         estimate()
+
+
+@pytest.mark.parametrize(
+    "claim_text",
+    [
+        "[]",
+        '{"paper_id":"WP","table":"T2","meeting_coef":"-0.42"}',
+        '{"paper_id":"WP","table":"T2","meeting_coef":NaN}',
+    ],
+)
+def test_run_rejects_invalid_claim_before_writing_verdict(tmp_path, monkeypatch, claim_text):
+    data = tmp_path / "data.csv"
+    claim = tmp_path / "claim.json"
+    verdict = tmp_path / "VERDICT.md"
+    generate().to_csv(data, index=False)
+    claim.write_text(claim_text, encoding="utf-8")
+    monkeypatch.setattr("replicate.run.DATA", data)
+    monkeypatch.setattr("replicate.run.CLAIM", claim)
+    monkeypatch.setattr("replicate.run.VERDICT", verdict)
+
+    with pytest.raises((TypeError, ValueError), match="replication claim"):
+        run()
+    assert not verdict.exists()

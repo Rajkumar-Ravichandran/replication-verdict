@@ -19,6 +19,27 @@ VERDICT = ROOT / "VERDICT.md"
 TOL = 0.05
 
 
+def load_claim() -> dict:
+    """Load claim metadata and reject malformed values before comparison or reporting."""
+    try:
+        claim = json.loads(CLAIM.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"replication claim is not valid JSON: {exc.msg}") from exc
+    if not isinstance(claim, dict):
+        raise TypeError("replication claim must be a JSON object")
+    for field in ("paper_id", "table"):
+        if not isinstance(claim.get(field), str) or not claim[field].strip():
+            raise ValueError(f"replication claim field {field!r} must be a non-empty string")
+    coefficient = claim.get("meeting_coef")
+    if (
+        isinstance(coefficient, bool)
+        or not isinstance(coefficient, (int, float))
+        or not np.isfinite(coefficient)
+    ):
+        raise ValueError("replication claim field 'meeting_coef' must be a finite number")
+    return claim
+
+
 def refresh_data() -> None:
     DATA.parent.mkdir(parents=True, exist_ok=True)
     generate().to_csv(DATA, index=False)
@@ -48,7 +69,7 @@ def estimate() -> float:
 
 
 def write_verdict(status: str, detail: str, coef: float) -> None:
-    claim = json.loads(CLAIM.read_text(encoding="utf-8"))
+    claim = load_claim()
     text = f"""# Replication verdict
 
 | Field | Value |
@@ -71,8 +92,9 @@ def run() -> dict:
     if not DATA.is_file():
         refresh_data()
     coef = estimate()
-    claim = json.loads(CLAIM.read_text(encoding="utf-8"))["meeting_coef"]
-    delta = abs(coef - claim)
+    claim = load_claim()
+    claimed_coefficient = float(claim["meeting_coef"])
+    delta = abs(coef - claimed_coefficient)
     if delta <= TOL:
         status = "REPLICATED"
         detail = "Estimate within tolerance of published claim."
@@ -83,4 +105,9 @@ def run() -> dict:
         status = "FAILED"
         detail = f"Estimate far from claim (Δ={delta:.3f})."
     write_verdict(status, detail, coef)
-    return {"status": status, "coef": coef, "true_dgp": TRUE_BETA, "claimed": claim}
+    return {
+        "status": status,
+        "coef": coef,
+        "true_dgp": TRUE_BETA,
+        "claimed": claimed_coefficient,
+    }
