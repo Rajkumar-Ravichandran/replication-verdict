@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
@@ -33,6 +34,13 @@ def estimate() -> float:
         )
     if df.empty:
         raise ValueError("replication data contains no observations")
+    for column in sorted(required):
+        values = pd.to_numeric(df[column], errors="coerce")
+        if values.isna().any() or not np.isfinite(values.to_numpy(dtype=float)).all():
+            raise ValueError(f"replication data column {column!r} must contain only finite numbers")
+        df[column] = values
+    if not df["meeting"].isin([0, 1]).all():
+        raise ValueError("replication data column 'meeting' must contain only 0 or 1")
     x = sm.add_constant(df[["meeting", "experience"]])
     return float(sm.OLS(df["log_throughput"], x).fit().params["meeting"])
 

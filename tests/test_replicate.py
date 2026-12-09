@@ -47,3 +47,26 @@ def test_estimate_rejects_invalid_replication_data(tmp_path, monkeypatch, frame,
 
     with pytest.raises(ValueError, match=message):
         estimate()
+
+
+@pytest.mark.parametrize(
+    ("column", "value", "message"),
+    [
+        ("meeting", "unknown", "finite numbers"),
+        ("experience", float("inf"), "finite numbers"),
+        ("log_throughput", float("nan"), "finite numbers"),
+        ("meeting", 2, "only 0 or 1"),
+    ],
+)
+def test_estimate_rejects_invalid_values(tmp_path, monkeypatch, column, value, message):
+    data = tmp_path / "invalid-values.csv"
+    frame = pd.DataFrame(
+        {"meeting": [0, 1], "experience": [3.0, 5.0], "log_throughput": [2.0, 1.8]}
+    )
+    frame[column] = frame[column].astype(object)
+    frame.loc[0, column] = value
+    frame.to_csv(data, index=False)
+    monkeypatch.setattr("replicate.run.DATA", data)
+
+    with pytest.raises(ValueError, match=message):
+        estimate()
