@@ -41,7 +41,9 @@ def estimate() -> float:
         df[column] = values
     if not df["meeting"].isin([0, 1]).all():
         raise ValueError("replication data column 'meeting' must contain only 0 or 1")
-    x = sm.add_constant(df[["meeting", "experience"]])
+    x = sm.add_constant(df[["meeting", "experience"]], has_constant="add")
+    if np.linalg.matrix_rank(x.to_numpy(dtype=float)) < x.shape[1]:
+        raise ValueError("replication design matrix is rank deficient")
     return float(sm.OLS(df["log_throughput"], x).fit().params["meeting"])
 
 

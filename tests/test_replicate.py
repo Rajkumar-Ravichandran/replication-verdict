@@ -30,6 +30,21 @@ def test_estimate_stable() -> None:
     assert abs(c1 - c2) < 1e-9
 
 
+def test_estimate_rejects_rank_deficient_design(tmp_path, monkeypatch) -> None:
+    data = tmp_path / "collinear.csv"
+    pd.DataFrame(
+        {
+            "meeting": [0, 1, 0, 1],
+            "experience": [5, 5, 5, 5],
+            "log_throughput": [2.0, 1.6, 2.1, 1.7],
+        }
+    ).to_csv(data, index=False)
+    monkeypatch.setattr("replicate.run.DATA", data)
+
+    with pytest.raises(ValueError, match="design matrix is rank deficient"):
+        estimate()
+
+
 @pytest.mark.parametrize(
     ("frame", "message"),
     [
