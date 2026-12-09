@@ -1,5 +1,8 @@
 from pathlib import Path
 
+import pandas as pd
+import pytest
+
 from replicate.run import TOL, estimate, refresh_data, run
 
 
@@ -25,3 +28,22 @@ def test_estimate_stable() -> None:
     c1 = estimate()
     c2 = estimate()
     assert abs(c1 - c2) < 1e-9
+
+
+@pytest.mark.parametrize(
+    ("frame", "message"),
+    [
+        (pd.DataFrame(columns=["unrelated"]), "missing required columns"),
+        (
+            pd.DataFrame(columns=["meeting", "experience", "log_throughput"]),
+            "contains no observations",
+        ),
+    ],
+)
+def test_estimate_rejects_invalid_replication_data(tmp_path, monkeypatch, frame, message):
+    data = tmp_path / "invalid.csv"
+    frame.to_csv(data, index=False)
+    monkeypatch.setattr("replicate.run.DATA", data)
+
+    with pytest.raises(ValueError, match=message):
+        estimate()

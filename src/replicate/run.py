@@ -25,6 +25,14 @@ def refresh_data() -> None:
 
 def estimate() -> float:
     df = pd.read_csv(DATA)
+    required = {"meeting", "experience", "log_throughput"}
+    missing = required.difference(df.columns)
+    if missing:
+        raise ValueError(
+            f"replication data is missing required columns: {', '.join(sorted(missing))}"
+        )
+    if df.empty:
+        raise ValueError("replication data contains no observations")
     x = sm.add_constant(df[["meeting", "experience"]])
     return float(sm.OLS(df["log_throughput"], x).fit().params["meeting"])
 
