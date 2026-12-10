@@ -51,7 +51,7 @@ def _escape_table_cell(value: object) -> str:
     return escape(text).replace("\\", "\\\\").replace("|", "\\|").replace("\n", "<br>")
 
 
-def estimate() -> float:
+def _fit_model():
     df = pd.read_csv(DATA)
     required = {"meeting", "experience", "log_throughput"}
     missing = required.difference(df.columns)
@@ -71,10 +71,21 @@ def estimate() -> float:
     x = sm.add_constant(df[["meeting", "experience"]], has_constant="add")
     if np.linalg.matrix_rank(x.to_numpy(dtype=float)) < x.shape[1]:
         raise ValueError("replication design matrix is rank deficient")
-    return float(sm.OLS(df["log_throughput"], x).fit().params["meeting"])
+    return sm.OLS(df["log_throughput"], x).fit()
 
 
-def write_verdict(status: str, detail: str, coef: float) -> None:
+def estimate() -> float:
+    return float(_fit_model().params["meeting"])
+
+
+def write_verdict(
+    status: str,
+    detail: str,
+    coef: float,
+    std_error: float,
+    ci_lower: float,
+    ci_upper: float,
+) -> None:
     claim = load_claim()
     text = f"""# Replication verdict
 
@@ -84,6 +95,8 @@ def write_verdict(status: str, detail: str, coef: float) -> None:
 | Cell | {_escape_table_cell(claim["table"])} |
 | Claimed coef | {claim["meeting_coef"]} |
 | Replicated coef | {round(coef, 4)} |
+| Standard error | {round(std_error, 4)} |
+| 95% confidence interval | [{round(ci_lower, 4)}, {round(ci_upper, 4)}] |
 | Tolerance | ±{TOL} |
 | **Status** | **{status}** |
 
@@ -97,7 +110,10 @@ def write_verdict(status: str, detail: str, coef: float) -> None:
 def run() -> dict:
     if not DATA.is_file():
         refresh_data()
-    coef = estimate()
+    model = _fit_model()
+    coef = float(model.params["meeting"])
+    std_error = float(model.bse["meeting"])
+    ci_lower, ci_upper = map(float, model.conf_int(alpha=0.05).loc["meeting"])
     claim = load_claim()
     claimed_coefficient = float(claim["meeting_coef"])
     delta = abs(coef - claimed_coefficient)
@@ -110,10 +126,12 @@ def run() -> dict:
     else:
         status = "FAILED"
         detail = f"Estimate far from claim (Δ={delta:.3f})."
-    write_verdict(status, detail, coef)
+    write_verdict(status, detail, coef, std_error, ci_lower, ci_upper)
     return {
         "status": status,
         "coef": coef,
+        "std_error": std_error,
+        "ci_95": [ci_lower, ci_upper],
         "true_dgp": TRUE_BETA,
         "claimed": claimed_coefficient,
     }

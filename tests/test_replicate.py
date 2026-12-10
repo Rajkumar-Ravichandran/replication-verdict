@@ -22,9 +22,14 @@ def test_replicates_within_tolerance(tmp_path: Path, monkeypatch) -> None:
     out = run()
     assert out["status"] == "REPLICATED"
     assert abs(out["coef"] - (-0.42)) <= TOL + 0.02
+    assert out["std_error"] > 0
+    assert out["ci_95"][0] < out["coef"] < out["ci_95"][1]
+    assert out["ci_95"][0] < -0.42 < out["ci_95"][1]
+    assert "95% confidence interval" in verdict.read_text(encoding="utf-8")
 
 
-def test_estimate_stable() -> None:
+def test_estimate_stable(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("replicate.run.DATA", tmp_path / "throughput.csv")
     refresh_data()
     c1 = estimate()
     c2 = estimate()
