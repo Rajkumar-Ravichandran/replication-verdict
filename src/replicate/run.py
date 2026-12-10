@@ -71,6 +71,8 @@ def _fit_model():
     x = sm.add_constant(df[["meeting", "experience"]], has_constant="add")
     if np.linalg.matrix_rank(x.to_numpy(dtype=float)) < x.shape[1]:
         raise ValueError("replication design matrix is rank deficient")
+    if len(df) <= x.shape[1]:
+        raise ValueError("replication data must have at least one residual degree of freedom")
     return sm.OLS(df["log_throughput"], x).fit()
 
 

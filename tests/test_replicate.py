@@ -57,6 +57,23 @@ def test_estimate_rejects_rank_deficient_design(tmp_path, monkeypatch) -> None:
         estimate()
 
 
+def test_estimate_rejects_saturated_model_without_residual_degrees_of_freedom(
+    tmp_path, monkeypatch
+) -> None:
+    data = tmp_path / "saturated.csv"
+    pd.DataFrame(
+        {
+            "meeting": [0, 1, 0],
+            "experience": [1, 2, 3],
+            "log_throughput": [2.0, 1.6, 2.1],
+        }
+    ).to_csv(data, index=False)
+    monkeypatch.setattr("replicate.run.DATA", data)
+
+    with pytest.raises(ValueError, match="at least one residual degree of freedom"):
+        estimate()
+
+
 @pytest.mark.parametrize(
     ("frame", "message"),
     [
