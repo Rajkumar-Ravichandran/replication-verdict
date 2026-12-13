@@ -22,9 +22,14 @@ def test_replicates_within_tolerance(tmp_path: Path, monkeypatch) -> None:
     out = run()
     assert out["status"] == "REPLICATED"
     assert abs(out["coef"] - (-0.42)) <= TOL + 0.02
+    assert out["std_error"] > 0
+    assert out["ci_95"][0] < out["coef"] < out["ci_95"][1]
+    assert out["ci_95"][0] < -0.42 < out["ci_95"][1]
+    assert "95% confidence interval" in verdict.read_text(encoding="utf-8")
 
 
-def test_estimate_stable() -> None:
+def test_estimate_stable(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("replicate.run.DATA", tmp_path / "throughput.csv")
     refresh_data()
     c1 = estimate()
     c2 = estimate()
@@ -49,6 +54,23 @@ def test_estimate_rejects_rank_deficient_design(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr("replicate.run.DATA", data)
 
     with pytest.raises(ValueError, match="design matrix is rank deficient"):
+        estimate()
+
+
+def test_estimate_rejects_saturated_model_without_residual_degrees_of_freedom(
+    tmp_path, monkeypatch
+) -> None:
+    data = tmp_path / "saturated.csv"
+    pd.DataFrame(
+        {
+            "meeting": [0, 1, 0],
+            "experience": [1, 2, 3],
+            "log_throughput": [2.0, 1.6, 2.1],
+        }
+    ).to_csv(data, index=False)
+    monkeypatch.setattr("replicate.run.DATA", data)
+
+    with pytest.raises(ValueError, match="at least one residual degree of freedom"):
         estimate()
 
 

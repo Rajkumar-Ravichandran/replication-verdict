@@ -8,5 +8,6 @@ make check
 ```
 
 Status: `REPLICATED` | `PARTIAL` | `FAILED` with reason codes.
+The JSON result and `VERDICT.md` include the coefficient's standard error and 95% confidence interval.
 
 See [PLAN.md](PLAN.md).
