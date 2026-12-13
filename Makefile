@@ -1,4 +1,4 @@
-.PHONY: check
+.PHONY: check demo install
 
 PY ?= .venv/bin/python
 
@@ -9,4 +9,7 @@ check:
 	$(PY) -m ruff check src tests
 	$(PY) -m ruff format --check src tests
 	$(PY) -m pytest -q
+	$(PY) -m replicate.cli
+
+demo:
 	$(PY) -m replicate.cli
